@@ -1,13 +1,20 @@
 
-import { Globe, Activity, Crosshair, TrendingUp, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { Globe, Activity, TrendingUp, Loader2 } from 'lucide-react';
 import { TradingChart } from './components/TradingChart';
+import { StockChart } from './components/StockChart';
+import { GeoMap } from './components/GeoMap';
 import { TradeGuard } from './components/TradeGuard';
 import { useNewsStream } from './hooks/useNewsStream';
 
+type ChartTab = 'crypto' | 'stocks';
+const CRYPTO_SYMBOLS = ['btcusdt', 'ethusdt'];
+const STOCK_SYMBOLS = ['AAPL', 'TSLA', 'MSFT', 'NVDA'];
+
 function App() {
   const events = useNewsStream();
+  const [chartTab, setChartTab] = useState<ChartTab>('crypto');
 
-  // Rolling average sentiment across all loaded events
   const avgSentiment = events.length > 0
     ? events.reduce((sum, e) => sum + e.sentiment_score, 0) / events.length
     : 0;
@@ -21,7 +28,7 @@ function App() {
 
   return (
     <div className="flex flex-col h-screen overflow-hidden text-gray-200">
-      {/* Top Header / Navigation */}
+      {/* Top Header */}
       <header className="glass-panel rounded-none border-t-0 border-l-0 border-r-0 border-b border-glass-border h-16 flex items-center justify-between px-6 z-10 shrink-0">
         <div className="flex items-center space-x-3">
           <Globe className="text-neon-blue w-6 h-6 animate-pulse" />
@@ -30,7 +37,6 @@ function App() {
             <span className="text-xs text-gray-500 ml-2 uppercase tracking-widest font-mono">Trading Edition</span>
           </h1>
         </div>
-        
         <div className="flex items-center space-x-6">
           <div className="flex items-center space-x-2 text-sm">
             <span className="text-gray-400">Risk Profile:</span>
@@ -46,9 +52,9 @@ function App() {
         </div>
       </header>
 
-      {/* Main Dashboard Layout */}
+      {/* Main Dashboard */}
       <div className="flex flex-1 overflow-hidden p-4 gap-4">
-        
+
         {/* Left Sidebar: Live Event Stream */}
         <aside className="w-80 flex flex-col gap-4">
           <div className="glass-panel flex-1 flex flex-col overflow-hidden">
@@ -59,8 +65,6 @@ function App() {
               </h2>
               <span className="text-[10px] uppercase tracking-wider text-neon-blue bg-[rgba(0,243,255,0.1)] px-2 py-0.5 rounded">Live</span>
             </div>
-            
-            {/* Scrollable feed area */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {events.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-gray-500 space-y-2 py-10">
@@ -96,40 +100,60 @@ function App() {
           </div>
         </aside>
 
-        {/* Center: Interactive Geopolitical Map & Charts */}
+        {/* Center: Map + Charts */}
         <main className="flex-1 flex flex-col gap-4 min-w-0">
-          
-          {/* Map Area Placeholder */}
-          <div className="glass-panel flex-1 relative overflow-hidden flex items-center justify-center group">
-            <div className="absolute inset-0 bg-[url('https://upload.wikimedia.org/wikipedia/commons/8/80/World_map_-_low_resolution.svg')] bg-center bg-no-repeat bg-cover opacity-10 group-hover:opacity-20 transition-opacity duration-1000 blur-[1px]"></div>
-            
-            <div className="relative z-10 flex flex-col items-center">
-              <Crosshair className="w-12 h-12 text-gray-600 mb-4 animate-[spin_10s_linear_infinite]" />
-              <p className="text-gray-400 font-mono uppercase tracking-widest text-sm">Initializing Map Interface...</p>
+
+          {/* Interactive Geopolitical Map */}
+          <div className="glass-panel flex-1 relative overflow-hidden">
+            <div className="absolute top-3 left-4 z-10">
+              <p className="text-[10px] text-gray-500 uppercase tracking-widest font-mono">Geopolitical Hot Zones</p>
+            </div>
+            <GeoMap events={events} />
+          </div>
+
+          {/* Tabbed Chart Area */}
+          <div className="h-72 glass-panel flex flex-col shrink-0">
+            <div className="p-3 border-b border-glass-border flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <TrendingUp className="w-4 h-4 text-neon-green" />
+                <h3 className="font-semibold text-sm">Live Market Action</h3>
+              </div>
+              {/* Tab switcher */}
+              <div className="flex rounded-lg overflow-hidden border border-glass-border text-[11px] font-mono">
+                <button
+                  onClick={() => setChartTab('crypto')}
+                  className={`px-3 py-1 transition-colors ${chartTab === 'crypto' ? 'bg-[rgba(0,243,255,0.15)] text-neon-blue' : 'text-gray-500 hover:text-gray-300'}`}
+                >
+                  ₿ Crypto
+                </button>
+                <button
+                  onClick={() => setChartTab('stocks')}
+                  className={`px-3 py-1 transition-colors ${chartTab === 'stocks' ? 'bg-[rgba(0,243,255,0.15)] text-neon-blue' : 'text-gray-500 hover:text-gray-300'}`}
+                >
+                  📈 US Stocks
+                </button>
+              </div>
             </div>
 
-            {/* Mock Hot Zone */}
-            <div className="absolute top-[40%] right-[30%] w-3 h-3 rounded-full bg-neon-red shadow-[0_0_15px_rgba(255,0,60,0.8)] animate-ping"></div>
-          </div>
-
-          {/* Bottom Chart Area */}
-          <div className="h-64 glass-panel flex flex-col shrink-0">
-             <div className="p-3 border-b border-glass-border flex items-center space-x-2">
-                <TrendingUp className="w-4 h-4 text-neon-green" />
-                <h3 className="font-semibold text-sm">Live Market Action (Binance)</h3>
-             </div>
-             <div className="flex-1 flex gap-4 p-4 overflow-hidden">
-               <div className="flex-1 h-full min-w-0">
-                 <TradingChart symbol="btcusdt" />
-               </div>
-               <div className="flex-1 h-full min-w-0">
-                 <TradingChart symbol="ethusdt" />
-               </div>
-             </div>
+            <div className="flex-1 flex gap-3 p-3 overflow-hidden">
+              {chartTab === 'crypto' ? (
+                CRYPTO_SYMBOLS.map((sym) => (
+                  <div key={sym} className="flex-1 h-full min-w-0">
+                    <TradingChart symbol={sym} />
+                  </div>
+                ))
+              ) : (
+                STOCK_SYMBOLS.map((sym) => (
+                  <div key={sym} className="flex-1 h-full min-w-0">
+                    <StockChart symbol={sym} />
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </main>
-        
-        {/* Right Sidebar: Trade Guard (Risk Management) */}
+
+        {/* Right Sidebar: Trade Guard */}
         <TradeGuard globalSentiment={avgSentiment} />
 
       </div>
