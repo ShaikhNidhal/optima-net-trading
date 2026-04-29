@@ -1,5 +1,5 @@
 # App Overview & Objectives
-World Monitor: Trading Edition is a real-time geopolitical and financial dashboard. It bridges the gap between global "macro" events (wars, elections, regulations) and "micro" market moves.
+Optima Net: Trading Edition is a real-time geopolitical and financial dashboard. It bridges the gap between global "macro" events (wars, elections, regulations) and "micro" market moves.
 The Mission: Provide traders with a "Predictive Edge" by correlating news sentiment with technical indicators to generate "Buy/Avoid" signals and position-sizing advice.
 
 # Target Audience

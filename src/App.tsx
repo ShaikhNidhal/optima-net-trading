@@ -26,7 +26,7 @@ function App() {
         <div className="flex items-center space-x-3">
           <Globe className="text-neon-blue w-6 h-6 animate-pulse" />
           <h1 className="text-xl font-bold tracking-wider">
-            WORLD<span className="text-neon-blue font-light">MONITOR</span>
+            OPTIMA<span className="text-neon-blue font-light">NET</span>
             <span className="text-xs text-gray-500 ml-2 uppercase tracking-widest font-mono">Trading Edition</span>
           </h1>
         </div>
