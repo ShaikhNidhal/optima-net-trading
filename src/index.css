@@ -4,9 +4,9 @@
   --color-neon-blue: #00f3ff;
   --color-neon-green: #00ff66;
   --color-neon-red: #ff003c;
-  --color-dark-bg: #0a0a0f;
-  --color-glass: rgba(255, 255, 255, 0.03);
-  --color-glass-border: rgba(255, 255, 255, 0.08);
+  --color-dark-bg: #050508;
+  --color-glass: rgba(10, 10, 20, 0.6);
+  --color-glass-border: rgba(255, 255, 255, 0.1);
 }
 
 @layer base {
@@ -20,11 +20,12 @@
 
 @layer utilities {
   .glass-panel {
-    @apply bg-glass backdrop-blur-md border border-glass-border rounded-xl shadow-2xl;
+    @apply bg-glass backdrop-blur-xl border border-glass-border rounded-xl shadow-[0_0_20px_rgba(0,0,0,0.5)];
+    box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.01);
   }
   
   .glass-panel-hover {
-    @apply hover:bg-[rgba(255,255,255,0.05)] transition-all duration-300;
+    @apply hover:bg-[rgba(255,255,255,0.08)] transition-all duration-300 hover:shadow-[0_0_15px_rgba(0,243,255,0.1)];
   }
   
   .neon-text-blue {
@@ -38,6 +39,35 @@
   .neon-text-green {
     text-shadow: 0 0 10px rgba(0, 255, 102, 0.5);
   }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .neon-glow-blue {
+    box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+  }
+
+  .neon-glow-green {
+    box-shadow: 0 0 15px rgba(0, 255, 102, 0.3);
+  }
+
+  .neon-glow-red {
+    box-shadow: 0 0 15px rgba(255, 0, 60, 0.3);
+  }
+}
+
+@keyframes pulse-fast {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.animate-pulse-fast {
+  animation: pulse-fast 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 /* Custom Scrollbar for modern look */

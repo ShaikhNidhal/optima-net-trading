@@ -5,18 +5,25 @@ import { TradingChart } from './components/TradingChart';
 import { StockChart } from './components/StockChart';
 import { GeoMap } from './components/GeoMap';
 import { TradeGuard } from './components/TradeGuard';
+import { TradeHistory } from './components/TradeHistory';
 import { useNewsStream } from './hooks/useNewsStream';
 
 type ChartTab = 'crypto' | 'stocks';
-const CRYPTO_SYMBOLS = ['btcusdt', 'ethusdt'];
-const STOCK_SYMBOLS = ['AAPL', 'TSLA', 'MSFT', 'NVDA'];
+const CRYPTO_SYMBOLS = ['btcusdt', 'ethusdt', 'solusdt', 'bnbusdt', 'xrpusdt', 'adausdt', 'dotusdt', 'linkusdt'];
+const STOCK_SYMBOLS = ['AAPL', 'TSLA', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META', 'NFLX'];
 
 function App() {
   const events = useNewsStream();
   const [chartTab, setChartTab] = useState<ChartTab>('crypto');
+  const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const avgSentiment = events.length > 0
-    ? events.reduce((sum, e) => sum + e.sentiment_score, 0) / events.length
+  const filteredEvents = selectedRegion
+    ? events.filter(e => e.headline.toLowerCase().includes(selectedRegion.toLowerCase()))
+    : events;
+
+  const avgSentiment = filteredEvents.length > 0
+    ? filteredEvents.reduce((sum, e) => sum + e.sentiment_score, 0) / filteredEvents.length
     : 0;
 
   const getImpactLabel = (score: number) => {
@@ -27,9 +34,9 @@ function App() {
   };
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden text-gray-200">
+    <div className="flex flex-col h-screen overflow-hidden text-gray-200 bg-dark-bg">
       {/* Top Header */}
-      <header className="glass-panel rounded-none border-t-0 border-l-0 border-r-0 border-b border-glass-border h-16 flex items-center justify-between px-6 z-10 shrink-0">
+      <header className="glass-panel rounded-none border-t-0 border-l-0 border-r-0 border-b border-glass-border h-14 flex items-center justify-between px-4 z-10 shrink-0 shadow-[0_4px_20px_rgba(0,243,255,0.1)]">
         <div className="flex items-center space-x-3">
           <Globe className="text-neon-blue w-6 h-6 animate-pulse" />
           <h1 className="text-xl font-bold tracking-wider">
@@ -53,26 +60,36 @@ function App() {
       </header>
 
       {/* Main Dashboard */}
-      <div className="flex flex-1 overflow-hidden p-4 gap-4">
+      <div className="flex flex-1 overflow-hidden p-2 md:p-4 gap-2 md:gap-4 flex-col md:flex-row">
 
-        {/* Left Sidebar: Live Event Stream */}
-        <aside className="w-80 flex flex-col gap-4">
-          <div className="glass-panel flex-1 flex flex-col overflow-hidden">
+        {/* Left Sidebar: Live Event Stream + Trade History */}
+        <aside className="hidden md:flex w-80 flex-col gap-4 overflow-hidden shrink-0">
+          <div className="glass-panel flex-[3] flex flex-col overflow-hidden">
             <div className="p-4 border-b border-glass-border flex items-center justify-between shrink-0">
               <h2 className="font-semibold flex items-center space-x-2">
                 <Activity className="w-4 h-4 text-neon-blue" />
-                <span>Live Event Stream</span>
+                <span>{selectedRegion ? `${selectedRegion.toUpperCase()} Events` : 'Live Event Stream'}</span>
               </h2>
-              <span className="text-[10px] uppercase tracking-wider text-neon-blue bg-[rgba(0,243,255,0.1)] px-2 py-0.5 rounded">Live</span>
+              <div className="flex items-center space-x-2">
+                {selectedRegion && (
+                  <button
+                    onClick={() => setSelectedRegion(null)}
+                    className="text-[10px] uppercase tracking-wider text-neon-red bg-[rgba(255,0,60,0.1)] px-2 py-0.5 rounded hover:bg-[rgba(255,0,60,0.2)] transition-colors"
+                  >
+                    Clear
+                  </button>
+                )}
+                <span className="text-[10px] uppercase tracking-wider text-neon-blue bg-[rgba(0,243,255,0.1)] px-2 py-0.5 rounded">Live</span>
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {events.length === 0 ? (
+              {filteredEvents.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-gray-500 space-y-2 py-10">
                   <Loader2 className="w-6 h-6 animate-spin text-neon-blue" />
                   <p className="text-xs font-mono uppercase tracking-wider">Scanning feeds...</p>
                 </div>
               ) : (
-                events.map((event) => {
+                filteredEvents.map((event) => {
                   const impact = getImpactLabel(event.sentiment_score);
                   const isPositive = event.sentiment_score >= 0;
                   const scoreDisplay = `${isPositive ? '+' : ''}${event.sentiment_score.toFixed(2)}`;
@@ -98,21 +115,27 @@ function App() {
               )}
             </div>
           </div>
+
+          <div className="flex-[2] overflow-hidden">
+            <TradeHistory />
+          </div>
         </aside>
 
         {/* Center: Map + Charts */}
-        <main className="flex-1 flex flex-col gap-4 min-w-0">
+        <main className="flex-1 flex flex-col gap-2 md:gap-4 min-w-0 overflow-hidden">
 
           {/* Interactive Geopolitical Map */}
           <div className="glass-panel flex-1 relative overflow-hidden">
             <div className="absolute top-3 left-4 z-10">
-              <p className="text-[10px] text-gray-500 uppercase tracking-widest font-mono">Geopolitical Hot Zones</p>
+              <p className="text-[10px] text-gray-500 uppercase tracking-widest font-mono">
+                Geopolitical Hot Zones {selectedRegion && `• Filtering: ${selectedRegion.toUpperCase()}`}
+              </p>
             </div>
-            <GeoMap events={events} />
+            <GeoMap events={events} onRegionClick={setSelectedRegion} />
           </div>
 
           {/* Tabbed Chart Area */}
-          <div className="h-72 glass-panel flex flex-col shrink-0">
+          <div className="h-64 md:h-72 glass-panel flex flex-col shrink-0 overflow-hidden">
             <div className="p-3 border-b border-glass-border flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <TrendingUp className="w-4 h-4 text-neon-green" />
@@ -135,26 +158,36 @@ function App() {
               </div>
             </div>
 
-            <div className="flex-1 flex gap-3 p-3 overflow-hidden">
-              {chartTab === 'crypto' ? (
-                CRYPTO_SYMBOLS.map((sym) => (
-                  <div key={sym} className="flex-1 h-full min-w-0">
-                    <TradingChart symbol={sym} />
+            <div className="p-3 border-b border-glass-border bg-[rgba(255,255,255,0.01)] flex items-center">
+              <input
+                type="text"
+                placeholder={`Search ${chartTab === 'crypto' ? 'Crypto' : 'Stocks'}...`}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-[rgba(255,255,255,0.05)] border border-glass-border rounded px-3 py-1 text-xs focus:outline-none focus:border-neon-blue transition-colors"
+              />
+            </div>
+
+            <div className="flex-1 flex gap-3 p-3 overflow-x-auto scrollbar-hide">
+              {(chartTab === 'crypto' ? CRYPTO_SYMBOLS : STOCK_SYMBOLS)
+                .filter(sym => sym.toLowerCase().includes(searchQuery.toLowerCase()))
+                .map((sym) => (
+                  <div key={sym} className="flex-1 h-full min-w-[300px]">
+                    {chartTab === 'crypto' ? (
+                      <TradingChart symbol={sym} />
+                    ) : (
+                      <StockChart symbol={sym} />
+                    )}
                   </div>
-                ))
-              ) : (
-                STOCK_SYMBOLS.map((sym) => (
-                  <div key={sym} className="flex-1 h-full min-w-0">
-                    <StockChart symbol={sym} />
-                  </div>
-                ))
-              )}
+                ))}
             </div>
           </div>
         </main>
 
         {/* Right Sidebar: Trade Guard */}
-        <TradeGuard globalSentiment={avgSentiment} />
+        <div className="w-full md:w-72 shrink-0 overflow-y-auto md:overflow-hidden">
+          <TradeGuard globalSentiment={avgSentiment} />
+        </div>
 
       </div>
     </div>

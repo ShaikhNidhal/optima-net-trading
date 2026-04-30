@@ -11,10 +11,10 @@ export const TradeGuard: React.FC<TradeGuardProps> = ({ globalSentiment }) => {
   // Inputs
   const [balance, setBalance] = useState<number>(10000);
   const [riskPct, setRiskPct] = useState<number>(1);
-  const [selectedSymbol, setSelectedSymbol] = useState<'btcusdt' | 'ethusdt'>('btcusdt');
+  const [selectedSymbol, setSelectedSymbol] = useState<string>('btcusdt');
 
-  // Live price from Binance
-  const { lastCandle } = useBinanceData(selectedSymbol);
+  // Live price and indicators from Binance
+  const { lastCandle, indicators } = useBinanceData(selectedSymbol);
   const livePrice = lastCandle?.close ?? 0;
 
   // Calculated state
@@ -36,7 +36,7 @@ export const TradeGuard: React.FC<TradeGuardProps> = ({ globalSentiment }) => {
   // Auto-refresh ATR when symbol or price materially changes
   useEffect(() => {
     if (livePrice > 0 && atr === 0) {
-      fetchAtr();
+      void fetchAtr();
     }
   }, [livePrice, atr, fetchAtr]);
 
@@ -44,10 +44,30 @@ export const TradeGuard: React.FC<TradeGuardProps> = ({ globalSentiment }) => {
     balance, riskPct, livePrice, suggestedSL
   );
 
-  // Derive signal from sentiment + simple price check
-  const signal: 'BUY' | 'AVOID' | 'NEUTRAL' =
-    globalSentiment > 0.2 ? 'BUY' :
-    globalSentiment < -0.2 ? 'AVOID' : 'NEUTRAL';
+  // Derive signal from sentiment + technical indicators
+  const getSignal = () => {
+    let score = 0;
+
+    // Sentiment impact (weight 0.4)
+    score += globalSentiment * 0.4;
+
+    // RSI impact (weight 0.3)
+    // RSI < 30 is bullish (oversold), RSI > 70 is bearish (overbought)
+    if (indicators.rsi < 30) score += 0.3;
+    else if (indicators.rsi > 70) score -= 0.3;
+    else if (indicators.rsi < 45) score += 0.1;
+    else if (indicators.rsi > 55) score -= 0.1;
+
+    // MACD impact (weight 0.3)
+    if (indicators.macd.histogram > 0) score += 0.3;
+    else if (indicators.macd.histogram < 0) score -= 0.3;
+
+    if (score > 0.2) return 'BUY';
+    if (score < -0.2) return 'AVOID';
+    return 'NEUTRAL';
+  };
+
+  const signal = getSignal();
 
   const signalConfig = {
     BUY: { color: 'neon-green', bg: 'rgba(0,255,102,0.08)', icon: TrendingUp, label: '▲ BUY SIGNAL' },
@@ -59,8 +79,31 @@ export const TradeGuard: React.FC<TradeGuardProps> = ({ globalSentiment }) => {
 
   const fmt = (n: number, digits = 2) => n.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
+  const executeTrade = useCallback(() => {
+    if (!livePrice || signal === 'NEUTRAL') return;
+
+    const tradeId = Date.now().toString();
+    const newTrade = {
+      id: tradeId,
+      symbol: selectedSymbol,
+      type: signal,
+      entryPrice: livePrice,
+      stopLoss: suggestedSL,
+      takeProfit: suggestedTP,
+      units: units,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      status: 'OPEN'
+    } as const;
+
+    const existing = JSON.parse(localStorage.getItem('optima_trades') || '[]');
+    localStorage.setItem('optima_trades', JSON.stringify([...existing, newTrade]));
+    window.dispatchEvent(new Event('trades_updated'));
+
+    // Visual feedback could be added here
+  }, [livePrice, signal, selectedSymbol, suggestedSL, suggestedTP, units]);
+
   return (
-    <aside className="w-72 glass-panel flex flex-col shrink-0">
+    <aside className="w-full h-full glass-panel flex flex-col shadow-[0_0_20px_rgba(255,165,0,0.1)]">
       {/* Header */}
       <div className="p-4 border-b border-glass-border flex items-center justify-between">
         <h2 className="font-semibold flex items-center space-x-2">
@@ -81,8 +124,11 @@ export const TradeGuard: React.FC<TradeGuardProps> = ({ globalSentiment }) => {
 
         {/* Signal Banner */}
         <div
-          className="rounded-lg p-3 flex items-center space-x-3 border border-glass-border"
-          style={{ background: signalConfig.bg }}
+          className={`rounded-lg p-3 flex items-center space-x-3 border border-glass-border transition-all duration-500 ${signal !== 'NEUTRAL' ? 'animate-pulse-fast' : ''}`}
+          style={{
+            background: signalConfig.bg,
+            boxShadow: signal === 'BUY' ? '0 0 15px rgba(0,255,102,0.1)' : signal === 'AVOID' ? '0 0 15px rgba(255,0,60,0.1)' : 'none'
+          }}
         >
           <SignalIcon className={`w-5 h-5 text-${signalConfig.color} shrink-0`} />
           <div>
@@ -92,22 +138,41 @@ export const TradeGuard: React.FC<TradeGuardProps> = ({ globalSentiment }) => {
         </div>
 
         {/* Asset Selector */}
-        <div className="flex rounded-lg overflow-hidden border border-glass-border text-xs font-mono">
-          {(['btcusdt', 'ethusdt'] as const).map((sym) => (
-            <button
-              key={sym}
-              onClick={() => { setSelectedSymbol(sym); setAtr(0); }}
-              className={`flex-1 py-1.5 transition-colors ${selectedSymbol === sym ? 'bg-[rgba(0,243,255,0.15)] text-neon-blue' : 'text-gray-500 hover:text-gray-300'}`}
-            >
-              {sym === 'btcusdt' ? 'BTC/USDT' : 'ETH/USDT'}
-            </button>
-          ))}
+        <div className="flex flex-col space-y-2">
+          <label className="text-[10px] text-gray-500 uppercase tracking-widest font-mono">Active Trading Asset</label>
+          <div className="grid grid-cols-2 gap-1 rounded-lg overflow-hidden border border-glass-border text-[10px] font-mono">
+            {(['btcusdt', 'ethusdt', 'solusdt', 'bnbusdt'] as const).map((sym) => (
+              <button
+                key={sym}
+                onClick={() => { setSelectedSymbol(sym); setAtr(0); }}
+                className={`py-1.5 transition-colors border-r border-b border-glass-border last:border-r-0 ${selectedSymbol === sym ? 'bg-[rgba(0,243,255,0.15)] text-neon-blue' : 'text-gray-500 hover:text-gray-300'}`}
+              >
+                {sym.toUpperCase().replace('USDT', '')}/USDT
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Live Price */}
         <div className="flex justify-between items-center">
           <span className="text-xs text-gray-400">Live Price</span>
           <span className="font-mono text-sm text-gray-100">${fmt(livePrice)}</span>
+        </div>
+
+        {/* Technical Indicators */}
+        <div className="grid grid-cols-2 gap-2 py-2 border-y border-glass-border">
+          <div className="flex flex-col">
+            <span className="text-[10px] text-gray-500 uppercase tracking-wider">RSI (14)</span>
+            <span className={`text-xs font-mono ${indicators.rsi < 30 ? 'text-neon-green' : indicators.rsi > 70 ? 'text-neon-red' : 'text-gray-300'}`}>
+              {indicators.rsi.toFixed(2)}
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[10px] text-gray-500 uppercase tracking-wider">MACD Hist</span>
+            <span className={`text-xs font-mono ${indicators.macd.histogram > 0 ? 'text-neon-green' : 'text-neon-red'}`}>
+              {indicators.macd.histogram.toFixed(4)}
+            </span>
+          </div>
         </div>
 
         {/* Account Balance Input */}
@@ -185,6 +250,20 @@ export const TradeGuard: React.FC<TradeGuardProps> = ({ globalSentiment }) => {
               <span className="text-gray-400 font-semibold">Position Value</span>
               <span className="font-mono text-gray-100 font-semibold">${fmt(positionValue)}</span>
             </div>
+
+            <button
+              onClick={executeTrade}
+              disabled={signal === 'NEUTRAL'}
+              className={`w-full mt-4 py-2 rounded font-bold tracking-widest transition-all ${
+                signal === 'BUY'
+                  ? 'bg-neon-green text-black hover:shadow-[0_0_15px_rgba(0,255,102,0.6)]'
+                  : signal === 'AVOID'
+                    ? 'bg-neon-red text-white hover:shadow-[0_0_15px_rgba(255,0,60,0.6)]'
+                    : 'bg-gray-800 text-gray-500 cursor-not-allowed'
+              }`}
+            >
+              EXECUTE {signal}
+            </button>
           </div>
         )}
       </div>

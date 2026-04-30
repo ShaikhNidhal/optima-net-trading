@@ -31,15 +31,16 @@ const REGION_COORDS: Record<string, [number, number]> = {
   'sec': [-98, 39],
 };
 
-function detectRegion(headline: string): [number, number] | null {
+function detectRegion(headline: string): { name: string; coords: [number, number] } | null {
   const lower = headline.toLowerCase();
   for (const [key, coords] of Object.entries(REGION_COORDS)) {
-    if (lower.includes(key) && coords[0] !== 0) return coords;
+    if (lower.includes(key) && coords[0] !== 0) return { name: key, coords };
   }
   return null;
 }
 
 interface HotZone {
+  name: string;
   coords: [number, number];
   sentiment: number;
   headline: string;
@@ -47,16 +48,17 @@ interface HotZone {
 
 interface GeoMapProps {
   events: MarketEvent[];
+  onRegionClick: (region: string) => void;
 }
 
-export const GeoMap: React.FC<GeoMapProps> = ({ events }) => {
+export const GeoMap: React.FC<GeoMapProps> = ({ events, onRegionClick }) => {
   const [tooltip, setTooltip] = useState<string | null>(null);
 
   // Build hot zones from events
   const hotZones: HotZone[] = events
     .map((e) => {
-      const coords = detectRegion(e.headline);
-      return coords ? { coords, sentiment: e.sentiment_score, headline: e.headline } : null;
+      const region = detectRegion(e.headline);
+      return region ? { name: region.name, coords: region.coords, sentiment: e.sentiment_score, headline: e.headline } : null;
     })
     .filter((z): z is HotZone => z !== null)
     .slice(0, 12);
@@ -103,8 +105,10 @@ export const GeoMap: React.FC<GeoMapProps> = ({ events }) => {
               <Marker
                 key={i}
                 coordinates={zone.coords}
-                onMouseEnter={() => setTooltip(zone.headline)}
+                onMouseEnter={() => setTooltip(`${zone.name.toUpperCase()}: ${zone.headline}`)}
                 onMouseLeave={() => setTooltip(null)}
+                onClick={() => onRegionClick(zone.name)}
+                style={{ default: { cursor: 'pointer' } }}
               >
                 {/* Pulsing ring */}
                 <circle

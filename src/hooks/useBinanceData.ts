@@ -1,9 +1,23 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import type { CandlestickData, Time } from 'lightweight-charts';
+import { calculateRsi, calculateMacd } from '../services/riskEngine';
 
 export function useBinanceData(symbol: string) {
   const [historicalData, setHistoricalData] = useState<CandlestickData[]>([]);
   const [lastCandle, setLastCandle] = useState<CandlestickData | null>(null);
+
+  const indicators = useMemo(() => {
+    if (historicalData.length < 30) return { rsi: 50, macd: { macd: 0, signal: 0, histogram: 0 } };
+    const prices = historicalData.map(d => d.close);
+    // If we have a live candle, add it to the end for real-time indicator updates
+    if (lastCandle) {
+        prices.push(lastCandle.close);
+    }
+    return {
+      rsi: calculateRsi(prices),
+      macd: calculateMacd(prices)
+    };
+  }, [historicalData, lastCandle]);
 
   useEffect(() => {
     let isMounted = true;
@@ -53,5 +67,5 @@ export function useBinanceData(symbol: string) {
     };
   }, [symbol]);
 
-  return { historicalData, lastCandle };
+  return { historicalData, lastCandle, indicators };
 }
