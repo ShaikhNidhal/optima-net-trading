@@ -12,12 +12,12 @@ type ChartTab = 'crypto' | 'stocks' | 'metals';
 const CRYPTO_SYMBOLS = ['btcusdt', 'ethusdt', 'solusdt', 'xrpusdt'];
 const STOCK_SYMBOLS = ['AAPL', 'TSLA', 'MSFT', 'NVDA'];
 const METAL_SYMBOLS = [
-  { symbol: 'COMEX:GC1!',  label: 'Gold',      unit: '$/oz' },
-  { symbol: 'COMEX:SI1!',  label: 'Silver',     unit: '$/oz' },
-  { symbol: 'COMEX:HG1!',  label: 'Copper',     unit: '$/lb' },
-  { symbol: 'NYMEX:PL1!',  label: 'Platinum',   unit: '$/oz' },
-  { symbol: 'COMEX:ALI1!', label: 'Aluminium',  unit: '$/lb' },
-  { symbol: 'SGX:FEF1!',   label: 'Iron Ore',   unit: '$/t' },
+  { symbol: 'TVC:GOLD',       label: 'Gold',      unit: '$/oz' },
+  { symbol: 'TVC:SILVER',     label: 'Silver',    unit: '$/oz' },
+  { symbol: 'TVC:COPPER',     label: 'Copper',    unit: '$/lb' },
+  { symbol: 'TVC:PLATINUM',   label: 'Platinum',  unit: '$/oz' },
+  { symbol: 'TVC:PALLADIUM',  label: 'Palladium', unit: '$/oz' },
+  { symbol: 'TVC:USOIL',      label: 'WTI Oil',   unit: '$/bbl' },
 ];
 
 function App() {
