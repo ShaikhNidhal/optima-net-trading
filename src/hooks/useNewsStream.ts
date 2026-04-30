@@ -6,13 +6,14 @@ export interface MarketEvent {
   timestamp: string;
   headline: string;
   sentiment_score: number;
+  source: string;
 }
 
 const RSS_FEEDS = [
-  'http://feeds.bbci.co.uk/news/world/rss.xml',
-  'http://rss.cnn.com/rss/cnn_topstories.rss',
-  'https://www.wired.com/feed/rss',
-  'https://techcrunch.com/feed/',
+  { name: 'BBC News', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' },
+  { name: 'CNN', url: 'http://rss.cnn.com/rss/cnn_topstories.rss' },
+  { name: 'Wired', url: 'https://www.wired.com/feed/rss' },
+  { name: 'TechCrunch', url: 'https://techcrunch.com/feed/' },
 ];
 
 export function useNewsStream() {
@@ -24,7 +25,7 @@ export function useNewsStream() {
 
     const fetchNews = async () => {
       try {
-        const newItems: Array<{ id: string, title: string, time: Date }> = [];
+        const newItems: Array<{ id: string, title: string, time: Date, source: string }> = [];
 
         // 1. Fetch Reddit Crypto (fallback for crypto specific news)
         try {
@@ -35,7 +36,8 @@ export function useNewsStream() {
             newItems.push({
               id: child.data.name,
               title: child.data.title,
-              time: new Date(child.data.created_utc * 1000)
+              time: new Date(child.data.created_utc * 1000),
+              source: 'Reddit /r/CryptoCurrency'
             });
           }
         } catch (e) {
@@ -45,7 +47,7 @@ export function useNewsStream() {
         // 2. Fetch RSS Feeds via rss2json proxy (from AdrikaPanwar/NEWS-RSS)
         for (const feed of RSS_FEEDS) {
           try {
-            const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed)}`);
+            const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`);
             const data = await res.json();
             if (data.status === 'ok' && data.items) {
               // Take top 3 from each feed to avoid overwhelming the sentiment API
@@ -59,12 +61,13 @@ export function useNewsStream() {
                 newItems.push({
                   id: id,
                   title: item.title,
-                  time: pubDate
+                  time: pubDate,
+                  source: feed.name
                 });
               }
             }
           } catch (e) {
-            console.error(`RSS fetch failed for ${feed}`, e);
+            console.error(`RSS fetch failed for ${feed.name}`, e);
           }
         }
 
@@ -81,7 +84,8 @@ export function useNewsStream() {
             id: item.id,
             timestamp: item.time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             headline: item.title,
-            sentiment_score: sentiment
+            sentiment_score: sentiment,
+            source: item.source
           };
 
           if (isMounted) {

@@ -87,10 +87,11 @@ function App() {
                       <p className="text-sm text-gray-200 leading-snug group-hover:text-white transition-colors line-clamp-3">
                         {event.headline}
                       </p>
-                      <div className="mt-3 flex items-center space-x-2 text-xs">
+                      <div className="mt-3 flex items-center justify-between text-[10px]">
                         <span className={`font-mono ${isPositive ? 'text-neon-green' : 'text-neon-red'}`}>
                           {scoreDisplay} Sentiment
                         </span>
+                        <span className="text-gray-500 uppercase tracking-wider">{event.source}</span>
                       </div>
                     </div>
                   );
