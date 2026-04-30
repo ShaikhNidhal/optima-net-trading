@@ -3,13 +3,22 @@ import { useState } from 'react';
 import { Globe, Activity, TrendingUp, Loader2 } from 'lucide-react';
 import { TradingChart } from './components/TradingChart';
 import { StockChart } from './components/StockChart';
+import { MetalChart } from './components/MetalChart';
 import { GeoMap } from './components/GeoMap';
 import { TradeGuard } from './components/TradeGuard';
 import { useNewsStream } from './hooks/useNewsStream';
 
-type ChartTab = 'crypto' | 'stocks';
+type ChartTab = 'crypto' | 'stocks' | 'metals';
 const CRYPTO_SYMBOLS = ['btcusdt', 'ethusdt', 'solusdt', 'xrpusdt'];
 const STOCK_SYMBOLS = ['AAPL', 'TSLA', 'MSFT', 'NVDA'];
+const METAL_SYMBOLS = [
+  { symbol: 'COMEX:GC1!',  label: 'Gold',      unit: '$/oz' },
+  { symbol: 'COMEX:SI1!',  label: 'Silver',     unit: '$/oz' },
+  { symbol: 'COMEX:HG1!',  label: 'Copper',     unit: '$/lb' },
+  { symbol: 'NYMEX:PL1!',  label: 'Platinum',   unit: '$/oz' },
+  { symbol: 'COMEX:ALI1!', label: 'Aluminium',  unit: '$/lb' },
+  { symbol: 'SGX:FEF1!',   label: 'Iron Ore',   unit: '$/t' },
+];
 
 function App() {
   const events = useNewsStream();
@@ -133,20 +142,32 @@ function App() {
                 >
                   📈 US Stocks
                 </button>
+                <button
+                  onClick={() => setChartTab('metals')}
+                  className={`px-3 py-1 transition-colors ${chartTab === 'metals' ? 'bg-[rgba(251,191,36,0.15)] text-amber-300' : 'text-gray-500 hover:text-gray-300'}`}
+                >
+                  🪨 Metals & Materials
+                </button>
               </div>
             </div>
 
-            <div className="flex-1 flex gap-3 p-3 overflow-hidden">
+            <div className="flex-1 flex gap-3 p-3 overflow-x-auto overflow-y-hidden">
               {chartTab === 'crypto' ? (
                 CRYPTO_SYMBOLS.map((sym) => (
-                  <div key={sym} className="flex-1 h-full min-w-0">
+                  <div key={sym} className="flex-1 h-full min-w-[200px]">
                     <TradingChart symbol={sym} />
                   </div>
                 ))
-              ) : (
+              ) : chartTab === 'stocks' ? (
                 STOCK_SYMBOLS.map((sym) => (
-                  <div key={sym} className="flex-1 h-full min-w-0">
+                  <div key={sym} className="flex-1 h-full min-w-[200px]">
                     <StockChart symbol={sym} />
+                  </div>
+                ))
+              ) : (
+                METAL_SYMBOLS.map((m) => (
+                  <div key={m.symbol} className="flex-1 h-full min-w-[180px]">
+                    <MetalChart symbol={m.symbol} label={m.label} unit={m.unit} />
                   </div>
                 ))
               )}
