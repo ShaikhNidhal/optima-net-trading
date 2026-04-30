@@ -10,10 +10,19 @@ export interface MarketEvent {
 }
 
 const RSS_FEEDS = [
+  // General News
   { name: 'BBC News', url: 'http://feeds.bbci.co.uk/news/world/rss.xml' },
   { name: 'CNN', url: 'http://rss.cnn.com/rss/cnn_topstories.rss' },
+  // Tech
   { name: 'Wired', url: 'https://www.wired.com/feed/rss' },
   { name: 'TechCrunch', url: 'https://techcrunch.com/feed/' },
+  // Crypto
+  { name: 'CoinTelegraph', url: 'https://cointelegraph.com/rss' },
+  { name: 'CoinDesk', url: 'https://www.coindesk.com/arc/outboundfeeds/rss/' },
+  // Finance & Trading
+  { name: 'Yahoo Finance', url: 'https://finance.yahoo.com/news/rssindex' },
+  { name: 'CNBC', url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664' },
+  { name: 'MarketWatch', url: 'http://feeds.marketwatch.com/marketwatch/topstories/' }
 ];
 
 export function useNewsStream() {
@@ -90,9 +99,9 @@ export function useNewsStream() {
 
           if (isMounted) {
             setEvents(prev => {
-              // Keep the latest 25 events since we have more sources now
+              // Keep the latest 40 events since we have a massive amount of sources now
               const updated = [newEvent, ...prev];
-              return updated.slice(0, 25);
+              return updated.slice(0, 40);
             });
           }
         }
@@ -104,8 +113,8 @@ export function useNewsStream() {
     // Initial fetch
     fetchNews();
 
-    // Poll every 60 seconds (increased from 30s to respect rss2json rate limits)
-    const interval = setInterval(fetchNews, 60000);
+    // Poll every 90 seconds (increased to respect rss2json rate limits given 9 sources)
+    const interval = setInterval(fetchNews, 90000);
 
     return () => {
       isMounted = false;
