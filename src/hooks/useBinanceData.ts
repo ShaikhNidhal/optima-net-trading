@@ -11,7 +11,13 @@ export function useBinanceData(symbol: string) {
     // Fetch recent history via REST API
     const fetchHistorical = async () => {
       try {
-        const response = await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol.toUpperCase()}&interval=1m&limit=100`);
+        const apiKey = import.meta.env.VITE_BINANCE_API_KEY;
+        const headers: HeadersInit = {};
+        if (apiKey) headers['X-MBX-APIKEY'] = apiKey;
+
+        const response = await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol.toUpperCase()}&interval=1m&limit=100`, {
+          headers
+        });
         const result = await response.json();
         const formattedData: CandlestickData[] = result.map((d: any[]) => ({
           time: (d[0] / 1000) as Time,
