@@ -8,6 +8,13 @@ export interface MarketEvent {
   sentiment_score: number;
 }
 
+const RSS_FEEDS = [
+  'http://feeds.bbci.co.uk/news/world/rss.xml',
+  'http://rss.cnn.com/rss/cnn_topstories.rss',
+  'https://www.wired.com/feed/rss',
+  'https://techcrunch.com/feed/',
+];
+
 export function useNewsStream() {
   const [events, setEvents] = useState<MarketEvent[]>([]);
 
@@ -17,33 +24,71 @@ export function useNewsStream() {
 
     const fetchNews = async () => {
       try {
-        // Fetch from a public JSON feed (using Reddit as a proxy for live crypto news)
-        const response = await fetch('https://www.reddit.com/r/CryptoCurrency/new.json?limit=5');
-        const data = await response.json();
-        
-        const children = data.data?.children || [];
-        
-        for (const child of children.reverse()) {
-          const post = child.data;
-          // Avoid adding duplicates
-          if (seenIds.has(post.name)) continue;
-          seenIds.add(post.name);
+        const newItems: Array<{ id: string, title: string, time: Date }> = [];
 
-          // Calculate sentiment
-          const sentiment = await analyzeSentiment(post.title);
+        // 1. Fetch Reddit Crypto (fallback for crypto specific news)
+        try {
+          const redditRes = await fetch('https://www.reddit.com/r/CryptoCurrency/new.json?limit=3');
+          const redditData = await redditRes.json();
+          const children = redditData.data?.children || [];
+          for (const child of children) {
+            newItems.push({
+              id: child.data.name,
+              title: child.data.title,
+              time: new Date(child.data.created_utc * 1000)
+            });
+          }
+        } catch (e) {
+          console.error("Reddit fetch failed", e);
+        }
+
+        // 2. Fetch RSS Feeds via rss2json proxy (from AdrikaPanwar/NEWS-RSS)
+        for (const feed of RSS_FEEDS) {
+          try {
+            const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed)}`);
+            const data = await res.json();
+            if (data.status === 'ok' && data.items) {
+              // Take top 3 from each feed to avoid overwhelming the sentiment API
+              const items = data.items.slice(0, 3);
+              for (const item of items) {
+                // Generate a unique ID from the link or guid
+                const id = item.guid || item.link;
+                // rss2json returns pubDate as "YYYY-MM-DD HH:MM:SS"
+                const pubDate = item.pubDate ? new Date(item.pubDate.replace(' ', 'T') + 'Z') : new Date();
+                
+                newItems.push({
+                  id: id,
+                  title: item.title,
+                  time: pubDate
+                });
+              }
+            }
+          } catch (e) {
+            console.error(`RSS fetch failed for ${feed}`, e);
+          }
+        }
+
+        // Sort chronologically (oldest first, so we process them in order and prepend)
+        newItems.sort((a, b) => a.time.getTime() - b.time.getTime());
+
+        for (const item of newItems) {
+          if (seenIds.has(item.id)) continue;
+          seenIds.add(item.id);
+
+          const sentiment = await analyzeSentiment(item.title);
           
           const newEvent: MarketEvent = {
-            id: post.name,
-            timestamp: new Date(post.created_utc * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            headline: post.title,
+            id: item.id,
+            timestamp: item.time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            headline: item.title,
             sentiment_score: sentiment
           };
 
           if (isMounted) {
             setEvents(prev => {
-              // Keep only the last 15 events to avoid infinite list
+              // Keep the latest 25 events since we have more sources now
               const updated = [newEvent, ...prev];
-              return updated.slice(0, 15);
+              return updated.slice(0, 25);
             });
           }
         }
@@ -55,8 +100,8 @@ export function useNewsStream() {
     // Initial fetch
     fetchNews();
 
-    // Poll every 30 seconds
-    const interval = setInterval(fetchNews, 30000);
+    // Poll every 60 seconds (increased from 30s to respect rss2json rate limits)
+    const interval = setInterval(fetchNews, 60000);
 
     return () => {
       isMounted = false;
