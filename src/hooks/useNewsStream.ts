@@ -22,7 +22,8 @@ const RSS_FEEDS = [
   // Finance & Trading
   { name: 'Yahoo Finance', url: 'https://finance.yahoo.com/news/rssindex' },
   { name: 'CNBC', url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664' },
-  { name: 'MarketWatch', url: 'http://feeds.marketwatch.com/marketwatch/topstories/' }
+  { name: 'MarketWatch', url: 'http://feeds.marketwatch.com/marketwatch/topstories/' },
+  { name: 'OilPrice.com', url: 'https://oilprice.com/rss/main' }
 ];
 
 export function useNewsStream() {
