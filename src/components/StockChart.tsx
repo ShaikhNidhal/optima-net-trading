@@ -1,76 +1,53 @@
-import { useEffect, useRef } from 'react';
-import { createChart, ColorType, CandlestickSeries } from 'lightweight-charts';
-import type { ISeriesApi } from 'lightweight-charts';
-import { useStockData } from '../hooks/useStockData';
-import { Loader2 } from 'lucide-react';
+import React, { useEffect, useRef, memo } from 'react';
 
 interface StockChartProps {
   symbol: string;
 }
 
-export const StockChart: React.FC<StockChartProps> = ({ symbol }) => {
-  const chartContainerRef = useRef<HTMLDivElement>(null);
-  const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
-  const { historicalData, quote, isLoading } = useStockData(symbol);
-
-  // Initialize chart
-  useEffect(() => {
-    if (!chartContainerRef.current) return;
-
-    const chart = createChart(chartContainerRef.current, {
-      layout: {
-        background: { type: ColorType.Solid, color: 'transparent' },
-        textColor: '#9ca3af',
-      },
-      grid: {
-        vertLines: { color: 'rgba(255,255,255,0.05)' },
-        horzLines: { color: 'rgba(255,255,255,0.05)' },
-      },
-      timeScale: { borderColor: 'rgba(255,255,255,0.1)', timeVisible: true },
-      rightPriceScale: { borderColor: 'rgba(255,255,255,0.1)' },
-      autoSize: true,
-    });
-
-    const series = chart.addSeries(CandlestickSeries, {
-      upColor: '#00ff66',
-      downColor: '#ff003c',
-      borderVisible: false,
-      wickUpColor: '#00ff66',
-      wickDownColor: '#ff003c',
-    });
-
-    seriesRef.current = series;
-    return () => { chart.remove(); };
-  }, []);
+export const StockChart: React.FC<StockChartProps> = memo(({ symbol }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (seriesRef.current && historicalData.length > 0) {
-      seriesRef.current.setData(historicalData as any);
-    }
-  }, [historicalData]);
-
-  const isUp = (quote?.change ?? 0) >= 0;
+    if (!containerRef.current) return;
+    containerRef.current.innerHTML = '';
+    
+    const script = document.createElement('script');
+    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+    script.type = 'text/javascript';
+    script.async = true;
+    script.innerHTML = JSON.stringify({
+      "autosize": true,
+      "symbol": `NASDAQ:${symbol}`,
+      "interval": "5",
+      "timezone": "Etc/UTC",
+      "theme": "dark",
+      "style": "1",
+      "locale": "en",
+      "enable_publishing": false,
+      "backgroundColor": "rgba(10, 10, 20, 0.6)",
+      "gridColor": "rgba(255, 255, 255, 0.05)",
+      "hide_top_toolbar": true,
+      "hide_legend": true,
+      "save_image": false,
+      "container_id": `tradingview_${symbol}`,
+      "support_host": "https://www.tradingview.com"
+    });
+    
+    containerRef.current.appendChild(script);
+    
+  }, [symbol]);
 
   return (
-    <div className="flex flex-col h-full w-full bg-glass backdrop-blur-sm border border-glass-border rounded-lg overflow-hidden">
-      <div className="flex items-center justify-between p-2 px-4 border-b border-glass-border bg-[rgba(255,255,255,0.02)]">
-        <span className="font-semibold text-gray-200 tracking-wider text-sm">{symbol}</span>
-        {isLoading ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-gray-500" />
-        ) : quote ? (
-          <div className="flex items-center space-x-2">
-            <span className={`font-mono font-bold text-sm ${isUp ? 'text-neon-green' : 'text-neon-red'}`}>
-              ${quote.price.toFixed(2)}
-            </span>
-            <span className={`text-[10px] font-mono ${isUp ? 'text-neon-green' : 'text-neon-red'}`}>
-              {isUp ? '+' : ''}{quote.changePct.toFixed(2)}%
-            </span>
-          </div>
-        ) : (
-          <span className="text-[10px] text-gray-500 font-mono">Market closed</span>
-        )}
+    <div className="flex flex-col h-full w-full bg-glass backdrop-blur-xl border border-glass-border rounded-lg overflow-hidden relative group">
+      <div className="absolute inset-0 pointer-events-none rounded-lg border border-transparent group-hover:border-[rgba(0,243,255,0.1)] transition-all duration-300 z-10"></div>
+      
+      <div className="flex items-center justify-between p-2 px-4 border-b border-glass-border bg-[rgba(255,255,255,0.02)] shrink-0 h-10">
+        <span className="font-semibold text-gray-200 tracking-wider text-sm z-20">{symbol}</span>
       </div>
-      <div ref={chartContainerRef} className="flex-1 w-full relative min-h-[100px]" />
+      
+      <div className="tradingview-widget-container flex-1 w-full relative min-h-[150px]" ref={containerRef}>
+        <div id={`tradingview_${symbol}`} className="h-full w-full" />
+      </div>
     </div>
   );
-};
+});

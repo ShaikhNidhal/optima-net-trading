@@ -8,7 +8,7 @@ import { TradeGuard } from './components/TradeGuard';
 import { useNewsStream } from './hooks/useNewsStream';
 
 type ChartTab = 'crypto' | 'stocks';
-const CRYPTO_SYMBOLS = ['btcusdt', 'ethusdt'];
+const CRYPTO_SYMBOLS = ['btcusdt', 'ethusdt', 'solusdt', 'xrpusdt'];
 const STOCK_SYMBOLS = ['AAPL', 'TSLA', 'MSFT', 'NVDA'];
 
 function App() {
