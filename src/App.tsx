@@ -55,13 +55,13 @@ function App() {
       {/* Main Dashboard */}
       <div className="flex flex-1 overflow-hidden p-4 gap-4">
 
-        {/* Left Sidebar: Live Event Stream */}
+        {/* Left Sidebar: News Stream */}
         <aside className="w-80 flex flex-col gap-4">
           <div className="glass-panel flex-1 flex flex-col overflow-hidden">
             <div className="p-4 border-b border-glass-border flex items-center justify-between shrink-0">
               <h2 className="font-semibold flex items-center space-x-2">
                 <Activity className="w-4 h-4 text-neon-blue" />
-                <span>Live Event Stream</span>
+                <span>News Stream</span>
               </h2>
               <span className="text-[10px] uppercase tracking-wider text-neon-blue bg-[rgba(0,243,255,0.1)] px-2 py-0.5 rounded">Live</span>
             </div>
